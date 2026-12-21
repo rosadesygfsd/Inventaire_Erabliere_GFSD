@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2f6b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Inventaire érablière</title>
+<style>
+  :root{
+    --bg:#f4f2ec; --card:#fff; --ink:#1d2418; --muted:#6b7163; --line:#d9d6cc;
+    --green:#2f6b3a; --green-l:#e3efe3; --amber:#9a5600; --amber-l:#fbefdc;
+    --red:#a3332b; --red-l:#f8e2df; --grey-l:#ecebe6; --opt:#80857a;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
+  header{position:sticky;top:0;z-index:5;background:var(--green);color:#fff;padding-top:env(safe-area-inset-top)}
+  .hbar{display:flex;align-items:center;gap:6px;padding:8px 8px 4px}
+  .hbar h1{flex:1;margin:0;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hbtn{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:8px;min-width:40px;height:40px;font-size:16px;padding:0 10px}
+  nav{display:flex}
+  nav button{flex:1;background:none;border:0;color:#cfe3d2;font-size:15px;padding:10px 4px;border-bottom:3px solid transparent}
+  nav button.on{color:#fff;border-bottom-color:#fff;font-weight:600}
+  main{padding:12px;max-width:640px;margin:0 auto;padding-bottom:120px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;padding:2px 7px;border-radius:6px;margin-left:6px;vertical-align:middle}
+  .tag.req{background:var(--green-l);color:var(--green)}
+  .tag.opt{background:var(--grey-l);color:var(--opt)}
+  h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  label.f{font-size:13px;color:var(--muted);display:block;margin-bottom:4px}
+  select,input{font-size:17px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper button{width:44px;height:44px;font-size:22px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .stepper input{width:76px;text-align:center;font-weight:700}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;padding:10px;border:0;background:#fff;font-size:15px;color:var(--ink)}
+  .seg button.on{background:var(--green);color:#fff;font-weight:600}
+  .ghd{font-size:13px;color:var(--muted);margin:2px 0 8px}
+  .crow{margin-bottom:12px}
+  .clbl{font-weight:700;font-size:15px;margin-bottom:6px;display:flex;justify-content:space-between}
+  .clbl span{font-weight:400;color:var(--muted);font-size:13px}
+  .btns{display:grid;gap:8px}
+  .b4{grid-template-columns:repeat(4,1fr)} .b5{grid-template-columns:repeat(5,1fr)}
+  .tap{border:0;border-radius:12px;min-height:76px;font-size:28px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;user-select:none;padding:4px;color:var(--ink)}
+  .tap small{font-size:12px;font-weight:600;opacity:.8;margin-top:2px}
+  .tap:active{transform:scale(.96);filter:brightness(.9)}
+  .ok{background:var(--green-l);color:var(--green)}
+  .non{background:var(--amber-l);color:var(--amber)}
+  .sur{background:var(--red-l);color:var(--red)}
+  .OPT{background:var(--grey-l);color:#3c4136;font-size:26px}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .opt2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .last{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;margin-bottom:12px;min-height:56px}
+  .last .txt{flex:1}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:10px 12px;font-size:15px}
+  .btn.pri{background:var(--green);color:#fff;border-color:var(--green);font-weight:600}
+  .btn.warn{color:var(--red);border-color:#e3b8b3}
+  .btn[disabled]{opacity:.4}
+  .bottom{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:4}
+  .bottom .inner{max-width:640px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .bottom .big{flex:1;font-size:18px;padding:14px;border-radius:12px}
+  .sum{font-size:13px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+  td:first-child,th:first-child{text-align:left}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  .tr{display:flex;gap:8px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);font-size:14px}
+  .tr .n{font-weight:700;min-width:32px;color:var(--muted)}
+  .tr .d{flex:1}
+  .tr .ed{color:var(--green);font-size:13px}
+  .pl{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .pl .no{font-weight:700;min-width:44px}
+  .pl select{width:auto;font-size:14px;padding:6px}
+  .pl .cnt{flex:1;font-size:13px;color:var(--muted);min-width:120px}
+  .proj{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .proj .info{flex:1}
+  .proj b{display:block;font-size:16px}
+  .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;margin-top:4px}
+  .badge.ok{background:var(--green-l);color:var(--green)}
+  .badge.no{background:var(--amber-l);color:var(--amber)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
+  .modal.on{display:flex}
+  .sheet{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow-y:auto}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:18px;padding:9px 13px;font-size:15px}
+  .chips button.on{background:var(--green);color:#fff;border-color:var(--green)}
+  .warnbox{background:var(--amber-l);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:14px;margin-top:8px}
+  .banner{background:var(--red-l);color:var(--red);padding:8px 12px;font-size:14px}
+  .upd{background:#1d2418;color:#fff;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center}
+  .upd button{margin-left:auto}
+  .hidden{display:none!important}
+  .note{font-size:13px;color:var(--muted);margin-top:8px;line-height:1.4}
+  .help p,.help li{font-size:15px;line-height:1.45}
+  .help .ex{background:var(--grey-l);border-radius:8px;padding:8px 10px;margin:6px 0;font-size:14px}
+  .sp{height:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <button class="hbtn hidden" id="backBtn">‹ Projets</button>
+    <h1 id="hTitle">Inventaire érablière</h1>
+    <button class="hbtn" id="helpBtn" aria-label="Comment compter">?</button>
+  </div>
+  <nav id="tabs" class="hidden">
+    <button data-tab="saisie" class="on">Saisie</button>
+    <button data-tab="resume">Résumé</button>
+    <button data-tab="liste">Placettes</button>
+    <button data-tab="export">Export</button>
+  </nav>
+</header>
+<div class="banner hidden" id="noStore">Sauvegarde sur le téléphone impossible — exporte souvent!</div>
+<div class="upd hidden" id="updBar">Nouvelle version disponible. <button class="btn" id="updBtn">Recharger</button></div>
+
+<main>
+<!-- ===================== ACCUEIL ===================== -->
+<section id="v-home">
+  <button class="btn pri" id="newProj" style="width:100%;padding:14px;font-size:17px;margin-bottom:14px">+ Nouveau projet</button>
+  <div id="projList"></div>
+  <div class="note" id="verTxt"></div>
+</section>
+
+<!-- ===================== SAISIE ===================== -->
+<section id="t-saisie" class="hidden">
+  <div class="card">
+    <div class="seg" id="modeSeg">
+      <button data-mode="P" class="on">Placettes (11,28 m)</button>
+      <button data-mode="Z">Zone dénombrée</button>
+    </div>
+    <div class="sp"></div>
+    <div class="row" id="pFields">
+      <div>
+        <label class="f">No placette / point GPS <span class="tag req">Obligatoire</span></label>
+        <div class="stepper">
+          <button id="noMinus">−</button>
+          <input id="noInput" type="number" inputmode="numeric">
+          <button id="noPlus">+</button>
+        </div>
+      </div>
+      <div style="flex:1;min-width:150px">
+        <label class="f">Section <span class="tag opt">Facultatif</span></label>
+        <select id="secSelect"></select>
+      </div>
+    </div>
+    <div id="zFields" class="hidden">
+      <label class="f">Superficie de la zone (ha) <span class="tag req">Obligatoire pour les calculs</span></label>
+      <input id="zSup" type="number" inputmode="decimal" step="0.01" placeholder="ex. 2,5">
+      <div class="note">Zone dénombrée : on compte tous les arbres, sans placettes.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Érables <span class="tag req">Obligatoire</span></h2>
+    <div class="ghd">1 tap = 1 arbre. Choisis la classe, puis le <b>nombre d'entailles installées sur l'arbre</b>. <a href="#" id="helpLink">Comment compter?</a></div>
+    <div class="crow">
+      <div class="clbl">23,1 – 39 cm <span>1 entaille permise</span></div>
+      <div class="btns b4" id="g1"></div>
+    </div>
+    <div class="crow">
+      <div class="clbl">39,1 cm et + <span>2 entailles permises</span></div>
+      <div class="btns b5" id="g2"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--amber-l)"></i>potentiel non installé</span><span><i style="background:var(--green-l)"></i>conforme</span><span><i style="background:var(--red-l)"></i>surentaillé</span></div>
+    <div class="note" id="curEnt"></div>
+  </div>
+
+  <div class="last">
+    <div class="txt" id="lastTxt"></div>
+    <button class="btn" id="detailBtn" disabled>+ DHP / essence</button>
+    <button class="btn warn" id="undoBtn" disabled>Annuler</button>
+  </div>
+
+  <div class="card">
+    <h2>Autres tiges <span class="tag opt">Facultatif</span></h2>
+    <div class="opt2">
+      <button class="tap OPT" data-o="AV"><span>0</span><small>Tiges d'avenir (&lt; 23,1 cm)</small></button>
+      <button class="tap OPT" data-o="COMP"><span>0</span><small>Essences compagnes</small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="treeHead">Arbres comptés</h2>
+    <div id="treeList"></div>
+    <div class="note">Touche une ligne pour corriger la classe ou les entailles, ajouter un DHP ou une essence, ou supprimer.</div>
+  </div>
+</section>
+
+<!-- ===================== RÉSUMÉ ===================== -->
+<section id="t-resume" class="hidden">
+  <div id="resumeBox"></div>
+  <div class="note">Potentiel = installées + non installées − surentaillées.<br>Placettes : moyenne par placette × 25,02 (10 000 / π·11,28²). Zone dénombrée : total ÷ superficie. Les placettes vides comptent dans la moyenne.</div>
+</section>
+
+<!-- ===================== LISTE ===================== -->
+<section id="t-liste" class="hidden">
+  <div class="card">
+    <h2>Placettes</h2>
+    <div id="listBox"></div>
+    <div class="note">Change la section ici (ou au bureau dans l'Excel). « Ouvrir » pour retourner dans une placette.</div>
+  </div>
+</section>
+
+<!-- ===================== EXPORT ===================== -->
+<section id="t-export" class="hidden">
+  <div class="card">
+    <h2>Sauvegarder le projet</h2>
+    <div id="bkStatus" class="sum" style="margin-bottom:10px"></div>
+    <button class="btn pri" id="finishBtn" style="width:100%;padding:14px;font-size:16px">Terminer et sauvegarder (courriel / Drive)</button>
+    <div class="note">Envoie les 2 fichiers CSV (placettes + arbres). Fais-le dès que tu as du réseau.</div>
+  </div>
+  <div class="card">
+    <h2>Télécharger sur l'appareil</h2>
+    <div style="display:grid;gap:8px">
+      <button class="btn" id="dlP">Placettes (CSV pour l'Excel)</button>
+      <button class="btn" id="dlA">Détail par arbre (CSV)</button>
+    </div>
+  </div>
+  <div class="card">
+    <label class="f">Nom du projet</label>
+    <input id="projName">
+  </div>
+</section>
+</main>
+
+<div class="bottom hidden" id="bottomBar">
+  <div class="inner">
+    <div class="sum" id="bottomSum"></div>
+    <button class="btn pri big" id="nextBtn">Placette suivante →</button>
+  </div>
+</div>
+
+<!-- Modifier un arbre -->
+<div class="modal" id="mTree">
+  <div class="sheet">
+    <h2 id="mtTitle">Arbre</h2>
+    <label class="f">Type</label>
+    <div class="chips" id="mtType"></div>
+    <div id="mtEr">
+      <div class="sp"></div>
+      <label class="f">Classe</label>
+      <div class="chips" id="mtClass"></div>
+      <div class="sp"></div>
+      <label class="f">Entailles installées sur l'arbre</label>
+      <div class="stepper"><button id="mtNm">−</button><input id="mtN" type="number" inputmode="numeric" readonly><button id="mtNp">+</button></div>
+      <div class="note" id="mtRule"></div>
+    </div>
+    <div class="sp"></div>
+    <label class="f">DHP (cm) <span class="tag opt">Facultatif</span></label>
+    <input id="mtDhp" type="number" inputmode="decimal" step="0.1" placeholder="vide si non mesuré">
+    <div class="warnbox hidden" id="mtWarn"></div>
+    <div class="sp"></div>
+    <label class="f">Essence <span class="tag opt">Facultatif</span></label>
+    <div class="chips" id="mtEss"></div>
+    <div class="sp"></div><div class="sp"></div>
+    <div class="row">
+      <button class="btn warn" id="mtDel">Supprimer</button>
+      <button class="btn" id="mtCancel" style="flex:1">Fermer</button>
+      <button class="btn pri" id="mtOk" style="flex:2">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nouveau projet -->
+<div class="modal" id="mNew">
+  <div class="sheet">
+    <h2>Nouveau projet</h2>
+    <label class="f">Nom (client / lot) <span class="tag req">Obligatoire</span></label>
+    <input id="newName" placeholder="ex. Tremblay – lot 5 123 456">
+    <div class="sp"></div>
+    <div class="row">
+      <button class="btn" id="newCancel" style="flex:1">Annuler</button>
+      <button class="btn pri" id="newOk" style="flex:2">Créer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Aide -->
+<div class="modal" id="mHelp">
+  <div class="sheet help">
+    <h2>Comment compter</h2>
+    <p><b>1 tap = 1 érable</b> de 23,1 cm et plus.</p>
+    <ol>
+      <li>Choisis la <b>ligne</b> selon la classe de DHP : <b>23,1–39 cm</b> ou <b>39,1 cm et +</b>.</li>
+      <li>Touche le <b>nombre d'entailles installées sur l'arbre</b> en ce moment (0 s'il n'y en a pas).</li>
+    </ol>
+    <p>L'app applique la règle toute seule : <b>1 entaille permise</b> pour 23,1–39 cm, <b>2 entailles permises</b> pour 39,1 cm et +.</p>
+    <div class="ex">Érable de 30 cm, 1 entaille → <b>23,1–39 → 1</b><br><span class="sum">= 1 installée</span></div>
+    <div class="ex">Érable de 36 cm, 2 entailles → <b>23,1–39 → 2</b><br><span class="sum">= 2 installées, 1 surentaillée</span></div>
+    <div class="ex">Érable de 45 cm, aucune entaille → <b>39,1+ → 0</b><br><span class="sum">= 2 non installées (potentiel)</span></div>
+    <div class="ex">Érable de 28 cm, aucune entaille → <b>23,1–39 → 0</b><br><span class="sum">= 1 non installée (potentiel)</span></div>
+    <p><b>Potentiel = installées + non installées − surentaillées.</b></p>
+    <p><b>Erreur?</b> « Annuler » enlève le dernier tap. Pour un autre arbre, touche-le dans la liste « Arbres comptés ».</p>
+    <p><b>Facultatif :</b> DHP, essence, tiges d'avenir (&lt; 23,1 cm) et essences compagnes. Rien de ça n'empêche de passer à la placette suivante.</p>
+    <p><b>Placette sans érable?</b> Fais « Placette suivante » quand même : elle compte dans la moyenne.</p>
+    <p><b>Zone dénombrée :</b> même façon de compter, mais on compte tous les arbres de la zone, sans placettes. Entre la superficie.</p>
+    <p><b>Sauvegarde :</b> tout est enregistré sur le téléphone à chaque tap. En fin de projet : Export → « Terminer et sauvegarder ».</p>
+    <button class="btn pri" id="helpOk" style="width:100%">Compris</button>
+  </div>
+</div>
+
+<script>
+{
+const APP_VERSION='1.0';
+const KEY='gfsd_erabliere_v2';
+const FACT=10000/(Math.PI*11.28*11.28);
+const SECTIONS=['Non assignée','Section 1','Section 2','Section 3','Section 4','Section 5'];
+const ESS=['ERS','ERR','BOJ','HEG','FRA','FRN','OSV','CET','BOP','PE','Autre'];
+const CL={1:'23,1–39',2:'39,1+'};
+const OPTL={AV:"Tige d'avenir",COMP:'Essence compagne'};
+const $=id=>document.getElementById(id);
+const fmt=(n,d=0)=>(n==null||!isFinite(n))?'—':n.toLocaleString('fr-CA',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isNaN(x)?null:x;};
+
+/* ---------- stockage ---------- */
+let DB={projects:[],seq:1}, P=null, canStore=true, tab='saisie';
+function load(){
+  try{const r=localStorage.getItem(KEY); if(r)DB=JSON.parse(r);}catch(e){canStore=false;}
+  if(!DB.projects)DB={projects:[],seq:1};
+}
+function save(touch=true){
+  if(P&&touch)P.modified=Date.now();
+  if(!canStore)return;
+  try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){canStore=false;$('noStore').classList.remove('hidden');}
+}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+
+/* ---------- modèle ---------- */
+function rule(t){ // un érable : c = classe (entailles permises), n = entailles installées
+  if(t.t!=='ER')return {i:0,n:0,s:0,p:0};
+  return {i:t.n, n:Math.max(0,t.c-t.n), s:Math.max(0,t.n-t.c), p:t.c};
+}
+function counts(r){
+  const c={T1:0,T2:0,I1:0,I2:0,N1:0,N2:0,S1:0,S2:0,AV:0,COMP:0};
+  r.trees.forEach(t=>{
+    if(t.t!=='ER'){c[t.t]++;return;}
+    const x=rule(t); c['T'+t.c]++; c['I'+t.c]+=x.i; c['N'+t.c]+=x.n; c['S'+t.c]+=x.s;
+  });
+  c.ER=c.T1+c.T2; c.I=c.I1+c.I2; c.N=c.N1+c.N2; c.S=c.S1+c.S2; c.POT=c.I+c.N-c.S;
+  return c;
+}
+const recOf=id=>P.recs.find(r=>r.id===id);
+function newRec(mode,no,sec){const r={id:DB.seq++,mode,no,sec,trees:[]};P.recs.push(r);return r;}
+function maxNo(){const n=P.recs.filter(r=>r.mode==='P').map(r=>+r.no||0);return n.length?Math.max(...n):0;}
+function cur(){
+  if(P.mode==='Z'){let z=recOf(P.curZ); if(!z){z=newRec('Z','Zone','Zone dénombrée');P.curZ=z.id;} return z;}
+  let p=recOf(P.curP); if(!p){p=newRec('P',maxNo()+1,P.sec);P.curP=p.id;} return p;
+}
+// la placette ouverte et vide n'est pas encore « réelle »
+const real=()=>P.recs.filter(r=>!(r.mode==='P'&&r.id===P.curP&&!r.trees.length));
+
+/* ---------- vues ---------- */
+function showHome(){
+  P=null;
+  $('v-home').classList.remove('hidden');
+  ['saisie','resume','liste','export'].forEach(x=>$('t-'+x).classList.add('hidden'));
+  $('tabs').classList.add('hidden'); $('backBtn').classList.add('hidden'); $('bottomBar').classList.add('hidden');
+  $('hTitle').textContent='Inventaire érablière';
+  const L=[...DB.projects].sort((a,b)=>b.modified-a.modified);
+  $('projList').innerHTML=L.length?L.map(p=>{
+    const n=p.recs.filter(r=>r.mode==='P'&&!(r.id===p.curP&&!r.trees.length)).length;
+    const okB=p.lastExport&&p.lastExport>=p.modified;
+    return `<div class="proj" data-open="${p.id}"><div class="info"><b>${esc(p.nom)}</b>
+      <span class="sum">${esc(p.date)} · ${n} placette${n>1?'s':''}</span><br>
+      <span class="badge ${okB?'ok':'no'}">${okB?'Sauvegardé':'Non sauvegardé'}</span></div>
+      <button class="btn warn" data-del="${p.id}">✕</button></div>`;}).join('')
+    :'<div class="card sum">Aucun projet. Crée un nouveau projet pour commencer.</div>';
+  $('verTxt').textContent='Version '+APP_VERSION+(canStore?'':' · stockage indisponible');
+}
+function openProject(id){
+  P=DB.projects.find(p=>p.id===id); if(!P)return showHome();
+  $('v-home').classList.add('hidden'); $('tabs').classList.remove('hidden'); $('backBtn').classList.remove('hidden');
+  $('hTitle').textContent=P.nom; showTab('saisie');
+}
+function showTab(t){
+  tab=t;
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  ['saisie','resume','liste','export'].forEach(x=>$('t-'+x).classList.toggle('hidden',x!==t));
+  $('bottomBar').classList.toggle('hidden',t!=='saisie');
+  if(t==='saisie')renderSaisie(); if(t==='resume')renderResume(); if(t==='liste')renderList(); if(t==='export')renderExport();
+  window.scrollTo(0,0);
+}
+
+/* ---------- saisie ---------- */
+function gridBtns(c,max){
+  let h='';
+  for(let n=0;n<=max;n++){
+    const cls=n<c?'non':n===c?'ok':'sur';
+    h+=`<button class="tap ${cls}" data-c="${c}" data-n="${n}"><span>${n}${n===max?'+':''}</span><small id="k${c}_${n}">0</small></button>`;
+  }
+  return h;
+}
+$('g1').innerHTML=gridBtns(1,3); $('g2').innerHTML=gridBtns(2,4);
+function treeTxt(t){
+  if(t.t!=='ER')return OPTL[t.t];
+  const x=rule(t); const p=[`${x.i} inst.`]; if(x.n)p.push(`${x.n} non inst.`); if(x.s)p.push(`<b style="color:var(--red)">${x.s} surent.</b>`);
+  return `${CL[t.c]} cm · ${p.join(', ')}`;
+}
+function extra(t){const d=[];if(t.dhp!=null)d.push(fmt(t.dhp,1)+' cm');if(t.ess)d.push(esc(t.ess));return d.join(' · ');}
+function renderSaisie(){
+  const r=cur(), c=counts(r);
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.mode===P.mode));
+  $('pFields').classList.toggle('hidden',P.mode!=='P'); $('zFields').classList.toggle('hidden',P.mode!=='Z');
+  if(P.mode==='P'){$('noInput').value=r.no; $('secSelect').value=r.sec||'Non assignée';}
+  $('zSup').value=P.zSup||'';
+  // décomptes par bouton
+  const k={}; r.trees.forEach(t=>{if(t.t==='ER'){const m=t.c===1?3:4;const key=t.c+'_'+Math.min(t.n,m);k[key]=(k[key]||0)+1;}});
+  document.querySelectorAll('[id^=k]').forEach(el=>{const v=k[el.id.slice(1)]||0;el.textContent=v?v+' arbre'+(v>1?'s':''):'·';});
+  document.querySelectorAll('[data-o]').forEach(b=>b.querySelector('span').textContent=c[b.dataset.o]);
+  const w=P.mode==='P'?'Cette placette':'Cette zone';
+  $('curEnt').innerHTML=`${w} : <b>${c.ER} érables</b> · installées ${c.I} · non installées ${c.N} · surentaillées ${c.S} → <b>potentiel ${c.POT}</b>`;
+  const last=r.trees[r.trees.length-1];
+  $('lastTxt').innerHTML=last?`<b>Dernier :</b> ${treeTxt(last)}${extra(last)?` <span class="sum">(${extra(last)})</span>`:''}`:`<span class="sum">Aucun arbre compté ${P.mode==='P'?'dans cette placette':'dans cette zone'}.</span>`;
+  $('detailBtn').disabled=!last; $('undoBtn').disabled=!last;
+  $('treeHead').innerHTML=`Arbres comptés <span class="sum" style="font-weight:400">(${r.trees.length})</span>`;
+  $('treeList').innerHTML=r.trees.length?r.trees.map((t,i)=>({t,i})).reverse().map(({t,i})=>
+    `<div class="tr" data-i="${i}"><span class="n">#${i+1}</span><span class="d">${treeTxt(t)}${extra(t)?` <span class="sum">· ${extra(t)}</span>`:''}</span><span class="ed">Modifier ›</span></div>`).join('')
+    :'<div class="sum">—</div>';
+  $('nextBtn').classList.toggle('hidden',P.mode!=='P');
+  const nP=real().filter(x=>x.mode==='P').length;
+  $('bottomSum').textContent=P.mode==='P'?`${nP} placette${nP>1?'s':''} enregistrée${nP>1?'s':''}`:'Zone : compte continu';
+}
+function vib(){try{navigator.vibrate&&navigator.vibrate(25);}catch(e){}}
+document.querySelectorAll('#g1 .tap,#g2 .tap').forEach(b=>b.addEventListener('click',()=>{
+  cur().trees.push({t:'ER',c:+b.dataset.c,n:+b.dataset.n,dhp:null,ess:null}); vib(); save(); renderSaisie();
+}));
+document.querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>{
+  cur().trees.push({t:b.dataset.o,c:null,n:0,dhp:null,ess:null}); vib(); save(); renderSaisie();
+}));
+$('undoBtn').onclick=()=>{cur().trees.pop(); save(); renderSaisie();};
+$('modeSeg').onclick=e=>{const m=e.target.dataset.mode; if(!m)return; P.mode=m; save(); renderSaisie();};
+$('noInput').onchange=()=>{cur().no=$('noInput').value; save(); renderSaisie();};
+$('noMinus').onclick=()=>{const r=cur(); r.no=Math.max(1,(+r.no||1)-1); save(); renderSaisie();};
+$('noPlus').onclick=()=>{const r=cur(); r.no=(+r.no||0)+1; save(); renderSaisie();};
+$('secSelect').innerHTML=SECTIONS.map(s=>`<option>${s}</option>`).join('');
+$('secSelect').onchange=()=>{P.sec=$('secSelect').value; cur().sec=P.sec; save(); renderSaisie();};
+$('zSup').onchange=()=>{P.zSup=$('zSup').value; save();};
+$('nextBtn').onclick=()=>{
+  const r=cur();
+  if(!r.trees.length&&!confirm(`La placette ${r.no} n'a aucune tige. L'enregistrer comme placette vide? (Elle comptera dans la moyenne.)`))return;
+  const n=newRec('P',maxNo()+1,P.sec); P.curP=n.id;
+  save(); renderSaisie(); window.scrollTo(0,0);
+};
+
+/* ---------- modifier un arbre ---------- */
+let ED=null; // {rid,i,tmp}
+function openTree(rid,i){
+  const t=recOf(rid).trees[i]; ED={rid,i,tmp:{...t}};
+  $('mtTitle').textContent=`Arbre #${i+1}`; paintTree(); $('mTree').classList.add('on');
+}
+function paintTree(){
+  const t=ED.tmp;
+  $('mtType').innerHTML=[['ER','Érable'],['AV',"Tige d'avenir"],['COMP','Ess. compagne']].map(([v,l])=>`<button data-v="${v}" class="${t.t===v?'on':''}">${l}</button>`).join('');
+  $('mtEr').classList.toggle('hidden',t.t!=='ER');
+  $('mtClass').innerHTML=[1,2].map(c=>`<button data-c="${c}" class="${t.c===c?'on':''}">${CL[c]} cm</button>`).join('');
+  $('mtN').value=t.n;
+  if(t.t==='ER'){const x=rule(t);$('mtRule').innerHTML=`→ ${x.i} installée(s), ${x.n} non installée(s), ${x.s} surentaillée(s)`;}
+  if(document.activeElement!==$('mtDhp'))$('mtDhp').value=t.dhp??'';
+  $('mtEss').innerHTML=ESS.map(e=>`<button data-e="${e}" class="${t.ess===e?'on':''}">${e}</button>`).join('');
+  let w='';const d=t.dhp;
+  if(t.t==='ER'&&d!=null){
+    if(d<23.1)w=`DHP ${fmt(d,1)} cm : sous 23,1 cm, ce n'est pas un érable entaillable (tige d'avenir?).`;
+    else if(t.c===1&&d>39)w=`DHP ${fmt(d,1)} cm : c'est la classe 39,1 cm et +.`;
+    else if(t.c===2&&d<39.1)w=`DHP ${fmt(d,1)} cm : c'est la classe 23,1–39 cm.`;
+  }
+  if(t.t==='AV'&&d!=null&&d>=23.1)w=`DHP ${fmt(d,1)} cm : une tige d'avenir est sous 23,1 cm.`;
+  $('mtWarn').textContent=w?w+' Vérifie — enregistrement quand même permis.':''; $('mtWarn').classList.toggle('hidden',!w);
+}
+$('mtType').onclick=e=>{const v=e.target.dataset.v;if(!v)return;ED.tmp.t=v;if(v==='ER'&&!ED.tmp.c){ED.tmp.c=1;ED.tmp.n=0;}paintTree();};
+$('mtClass').onclick=e=>{const c=+e.target.dataset.c;if(!c)return;ED.tmp.c=c;paintTree();};
+$('mtNm').onclick=()=>{ED.tmp.n=Math.max(0,ED.tmp.n-1);paintTree();};
+$('mtNp').onclick=()=>{ED.tmp.n=Math.min(9,ED.tmp.n+1);paintTree();};
+$('mtDhp').oninput=()=>{ED.tmp.dhp=num($('mtDhp').value);paintTree();};
+$('mtEss').onclick=e=>{const v=e.target.dataset.e;if(!v)return;ED.tmp.ess=ED.tmp.ess===v?null:v;paintTree();};
+$('mtCancel').onclick=()=>$('mTree').classList.remove('on');
+$('mtOk').onclick=()=>{const t=ED.tmp;if(t.t!=='ER'){t.c=null;t.n=0;}recOf(ED.rid).trees[ED.i]=t;save();$('mTree').classList.remove('on');refresh();};
+$('mtDel').onclick=()=>{if(!confirm(`Supprimer l'arbre #${ED.i+1}?`))return;recOf(ED.rid).trees.splice(ED.i,1);save();$('mTree').classList.remove('on');refresh();};
+$('detailBtn').onclick=()=>{const r=cur();if(r.trees.length)openTree(r.id,r.trees.length-1);};
+$('treeList').onclick=e=>{const row=e.target.closest('.tr');if(row)openTree(cur().id,+row.dataset.i);};
+function refresh(){showTab(tab);}
+
+/* ---------- résumé ---------- */
+function groups(){
+  const g={};
+  real().forEach(r=>{const k=r.mode==='Z'?'Zone dénombrée':(r.sec||'Non assignée');(g[k]=g[k]||{mode:r.mode,recs:[]}).recs.push(r);});
+  return g;
+}
+function renderResume(){
+  const g=groups(), keys=Object.keys(g);
+  if(!keys.length){$('resumeBox').innerHTML='<div class="card sum">Aucune donnée.</div>';return;}
+  $('resumeBox').innerHTML=keys.map(k=>{
+    const G=g[k], T={ER:0,I:0,N:0,S:0,POT:0,AV:0,COMP:0};
+    G.recs.forEach(r=>{const c=counts(r);Object.keys(T).forEach(x=>T[x]+=c[x]);});
+    let mult,info;
+    if(G.mode==='P'){const n=G.recs.length;mult=FACT/n;info=`${n} placette${n>1?'s':''}`;}
+    else{const s=num(P.zSup);mult=s>0?1/s:NaN;info=s>0?`${fmt(s,2)} ha`:'<span style="color:var(--red)">superficie manquante</span>';}
+    const row=(l,v,b)=>`<tr${b?' style="font-weight:700"':''}><td>${l}</td><td>${fmt(v)}</td><td>${fmt(v*mult)}</td></tr>`;
+    return `<div class="card"><h2>${esc(k)} <span class="sum" style="font-weight:400">· ${info}</span></h2>
+      <table><tr><th></th><th>Compté</th><th>/ ha</th></tr>
+      ${row('Entailles installées',T.I)}${row('Entailles non installées',T.N)}${row('Entailles surentaillées',T.S)}
+      ${row('Entailles potentielles',T.POT,true)}${row('Érables (tiges)',T.ER)}${row("Tiges d'avenir",T.AV)}${row('Essences compagnes',T.COMP)}
+      </table></div>`;
+  }).join('');
+}
+
+/* ---------- liste ---------- */
+function renderList(){
+  const L=real().filter(r=>r.mode==='P');
+  $('listBox').innerHTML=L.length?L.map(r=>{const c=counts(r);return `<div class="pl">
+    <div class="no">${esc(r.no)}${r.id===P.curP?' ●':''}</div>
+    <div class="cnt">${c.ER} érables · potentiel ${c.POT}</div>
+    <select data-id="${r.id}">${SECTIONS.map(s=>`<option${s===r.sec?' selected':''}>${s}</option>`).join('')}</select>
+    <button class="btn" data-open="${r.id}">Ouvrir</button>
+    <button class="btn warn" data-del="${r.id}">✕</button></div>`;}).join(''):'<div class="sum">Aucune placette.</div>';
+}
+$('listBox').onchange=e=>{const id=+e.target.dataset.id;if(id){recOf(id).sec=e.target.value;save();}};
+$('listBox').onclick=e=>{
+  const o=+e.target.dataset.open,d=+e.target.dataset.del;
+  if(o){const c=recOf(P.curP);if(c&&c.id!==o&&!c.trees.length)P.recs=P.recs.filter(x=>x.id!==c.id);P.mode='P';P.curP=o;P.sec=recOf(o).sec;save(false);showTab('saisie');}
+  if(d){const r=recOf(d);if(confirm(`Supprimer la placette ${r.no} (${r.trees.length} tiges)?`)){P.recs=P.recs.filter(x=>x.id!==d);if(P.curP===d)P.curP=null;save();renderList();}}
+};
+
+/* ---------- export ---------- */
+function csv(rows){return '\uFEFF'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(';')).join('\r\n');}
+const dec=v=>v==null||v===''?'':String(v).replace('.',',');
+const fname=()=>P.nom.replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'_')||'projet';
+function csvP(){
+  const rows=[['Projet','Mode','Section','Placette','Tiges_23-39','Tiges_39+','Inst_23-39','Inst_39+','NonInst_23-39','NonInst_39+','Surent_23-39','Surent_39+','Ent_installees','Ent_non_installees','Ent_surentaillees','Ent_potentielles','Tiges_avenir','Ess_compagnes','Superficie_zone_ha']];
+  real().forEach(r=>{const c=counts(r);rows.push([P.nom,r.mode==='P'?'Placette':'Zone dénombrée',r.mode==='Z'?'Zone dénombrée':r.sec,r.mode==='P'?r.no:'',c.T1,c.T2,c.I1,c.I2,c.N1,c.N2,c.S1,c.S2,c.I,c.N,c.S,c.POT,c.AV,c.COMP,r.mode==='Z'?dec(P.zSup):'']);});
+  return new File([csv(rows)],`Placettes_${fname()}_${today()}.csv`,{type:'text/csv'});
+}
+function csvA(){
+  const rows=[['Projet','Mode','Section','Placette','No_arbre','Type','Classe','Ent_installees','Ent_non_installees','Ent_surentaillees','DHP_cm','Essence']];
+  real().forEach(r=>r.trees.forEach((t,i)=>{const x=rule(t);rows.push([P.nom,r.mode==='P'?'Placette':'Zone dénombrée',r.mode==='Z'?'Zone dénombrée':r.sec,r.mode==='P'?r.no:'',i+1,t.t==='ER'?'Érable':OPTL[t.t],t.t==='ER'?CL[t.c]:'',t.t==='ER'?x.i:'',t.t==='ER'?x.n:'',t.t==='ER'?x.s:'',dec(t.dhp),t.ess||'']);}));
+  return new File([csv(rows)],`Arbres_${fname()}_${today()}.csv`,{type:'text/csv'});
+}
+function download(f){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);}
+function markSaved(){P.lastExport=Date.now();save(false);renderExport();}
+function renderExport(){
+  $('projName').value=P.nom;
+  const ok=P.lastExport&&P.lastExport>=P.modified;
+  $('bkStatus').innerHTML=ok?`<span class="badge ok">Sauvegardé</span> le ${new Date(P.lastExport).toLocaleString('fr-CA')}`
+    :`<span class="badge no">Non sauvegardé</span> ${P.lastExport?'— modifié depuis la dernière sauvegarde':''}`;
+}
+$('finishBtn').onclick=async()=>{
+  const files=[csvP(),csvA()];
+  if(navigator.canShare&&navigator.canShare({files})){
+    try{await navigator.share({files,title:'Inventaire érablière — '+P.nom});markSaved();}catch(e){}
+  }else{files.forEach(download);markSaved();alert('Fichiers téléchargés dans le dossier Téléchargements. Envoie-les par courriel ou Drive.');}
+};
+$('dlP').onclick=()=>{download(csvP());};
+$('dlA').onclick=()=>{download(csvA());};
+$('projName').onchange=()=>{const v=$('projName').value.trim();if(v){P.nom=v;$('hTitle').textContent=v;save();}};
+
+/* ---------- projets ---------- */
+$('newProj').onclick=()=>{$('newName').value='';$('mNew').classList.add('on');setTimeout(()=>$('newName').focus(),50);};
+$('newCancel').onclick=()=>$('mNew').classList.remove('on');
+$('newOk').onclick=()=>{
+  const nom=$('newName').value.trim(); if(!nom){$('newName').focus();return;}
+  const p={id:DB.seq++,nom,date:today(),created:Date.now(),modified:Date.now(),lastExport:null,mode:'P',sec:'Non assignée',zSup:'',recs:[],curP:null,curZ:null};
+  DB.projects.push(p); P=p; save(); $('mNew').classList.remove('on'); openProject(p.id);
+};
+$('projList').onclick=e=>{
+  const d=+e.target.dataset.del;
+  if(d){const p=DB.projects.find(x=>x.id===d);const ok=p.lastExport&&p.lastExport>=p.modified;
+    if(!confirm(`Supprimer le projet « ${p.nom} »?`+(ok?'':'\n\n⚠ Ce projet N\'A PAS été sauvegardé!')))return;
+    if(!ok&&!confirm('Dernière chance : les données seront perdues. Supprimer quand même?'))return;
+    DB.projects=DB.projects.filter(x=>x.id!==d);save(false);showHome();return;}
+  const card=e.target.closest('[data-open]'); if(card)openProject(+card.dataset.open);
+};
+$('backBtn').onclick=showHome;
+$('tabs').onclick=e=>{if(e.target.dataset.tab)showTab(e.target.dataset.tab);};
+
+/* ---------- aide ---------- */
+const openHelp=e=>{e&&e.preventDefault();$('mHelp').classList.add('on');};
+$('helpBtn').onclick=openHelp; $('helpLink').onclick=openHelp;
+$('helpOk').onclick=()=>{$('mHelp').classList.remove('on');try{localStorage.setItem(KEY+'_help','1');}catch(e){}};
+
+/* ---------- hors ligne / mises à jour ---------- */
+if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('sw.js').then(reg=>{
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{
+      if(w.state==='installed'&&navigator.serviceWorker.controller)$('updBar').classList.remove('hidden');});});
+  }).catch(()=>{});
+}
+$('updBtn').onclick=()=>location.reload();
+
+/* ---------- démarrage ---------- */
+load();
+if(!canStore)$('noStore').classList.remove('hidden');
+showHome();
+try{if(!localStorage.getItem(KEY+'_help'))openHelp();}catch(e){}
+}
+</script>
+</body>
+</html>
