@@ -155,14 +155,14 @@
 
   <div class="card">
     <h2>Érables <span class="tag req">Obligatoire</span></h2>
-    <div class="ghd">1 tap = 1 arbre. Choisis la classe, puis le <b>nombre d'entailles installées sur l'arbre</b>. <a href="#" id="helpLink">Comment compter?</a></div>
+    <div class="ghd">1 tap = 1 arbre. Choisis la classe, puis le <b>nombre d'entailles installées sur l'arbre</b> (« Aucune » si l'arbre n'est pas entaillé). <a href="#" id="helpLink">Comment compter?</a></div>
     <div class="crow">
       <div class="clbl">23,1 – 39 cm <span>1 entaille permise</span></div>
       <div class="btns b4" id="g1"></div>
     </div>
     <div class="crow">
       <div class="clbl">39,1 cm et + <span>2 entailles permises</span></div>
-      <div class="btns b5" id="g2"></div>
+      <div class="btns b4" id="g2"></div>
     </div>
     <div class="legend"><span><i style="background:var(--amber-l)"></i>potentiel non installé</span><span><i style="background:var(--green-l)"></i>conforme</span><span><i style="background:var(--red-l)"></i>surentaillé</span></div>
     <div class="note" id="curEnt"></div>
@@ -285,13 +285,14 @@
     <p><b>1 tap = 1 érable</b> de 23,1 cm et plus.</p>
     <ol>
       <li>Choisis la <b>ligne</b> selon la classe de DHP : <b>23,1–39 cm</b> ou <b>39,1 cm et +</b>.</li>
-      <li>Touche le <b>nombre d'entailles installées sur l'arbre</b> en ce moment (0 s'il n'y en a pas).</li>
+      <li>Touche le <b>nombre d'entailles installées sur l'arbre</b> en ce moment : <b>Aucune</b>, 1, 2 ou 3+.</li>
     </ol>
     <p>L'app applique la règle toute seule : <b>1 entaille permise</b> pour 23,1–39 cm, <b>2 entailles permises</b> pour 39,1 cm et +.</p>
     <div class="ex">Érable de 30 cm, 1 entaille → <b>23,1–39 → 1</b><br><span class="sum">= 1 installée</span></div>
     <div class="ex">Érable de 36 cm, 2 entailles → <b>23,1–39 → 2</b><br><span class="sum">= 2 installées, 1 surentaillée</span></div>
-    <div class="ex">Érable de 45 cm, aucune entaille → <b>39,1+ → 0</b><br><span class="sum">= 2 non installées (potentiel)</span></div>
-    <div class="ex">Érable de 28 cm, aucune entaille → <b>23,1–39 → 0</b><br><span class="sum">= 1 non installée (potentiel)</span></div>
+    <div class="ex">Érable de 45 cm, aucune entaille → <b>39,1+ → Aucune</b><br><span class="sum">= 2 non installées (potentiel)</span></div>
+    <div class="ex">Érable de 28 cm, aucune entaille → <b>23,1–39 → Aucune</b><br><span class="sum">= 1 non installée (potentiel)</span></div>
+    <p><b>Érablière pas entaillée?</b> Tous les arbres vont sur « Aucune » de leur classe.</p>
     <p><b>Potentiel = installées + non installées − surentaillées.</b></p>
     <p><b>Erreur?</b> « Annuler » enlève le dernier tap. Pour un autre arbre, touche-le dans la liste « Arbres comptés ».</p>
     <p><b>Facultatif :</b> DHP, essence, tiges d'avenir (&lt; 23,1 cm) et essences compagnes. Rien de ça n'empêche de passer à la placette suivante.</p>
@@ -304,7 +305,7 @@
 
 <script>
 {
-const APP_VERSION='1.1';
+const APP_VERSION='1.2';
 const KEY='gfsd_erabliere_v2';
 const FACT=10000/(Math.PI*11.28*11.28);
 const SECTIONS=['Non assignée','Section 1','Section 2','Section 3','Section 4','Section 5'];
@@ -395,11 +396,12 @@ function gridBtns(c,max){
   let h='';
   for(let n=0;n<=max;n++){
     const cls=n<c?'non':n===c?'ok':'sur';
-    h+=`<button class="tap ${cls}" data-c="${c}" data-n="${n}"><span>${n}${n===max?'+':''}</span><small id="k${c}_${n}">0</small></button>`;
+    const lbl=n===0?'<span style="font-size:19px">Aucune</span>':`<span>${n}${n===max?'+':''}</span>`;
+    h+=`<button class="tap ${cls}" data-c="${c}" data-n="${n}">${lbl}<small id="k${c}_${n}">0</small></button>`;
   }
   return h;
 }
-$('g1').innerHTML=gridBtns(1,3); $('g2').innerHTML=gridBtns(2,4);
+$('g1').innerHTML=gridBtns(1,3); $('g2').innerHTML=gridBtns(2,3);
 function treeTxt(t){
   if(t.t!=='ER')return OPTL[t.t];
   const x=rule(t); const p=[`${x.i} inst.`]; if(x.n)p.push(`${x.n} non inst.`); if(x.s)p.push(`<b style="color:var(--red)">${x.s} surent.</b>`);
@@ -413,8 +415,8 @@ function renderSaisie(){
   if(P.mode==='P'){$('noInput').value=r.no; $('secSelect').value=r.sec||'Non assignée';}
   $('zSup').value=P.zSup||'';
   // décomptes par bouton
-  const k={}; r.trees.forEach(t=>{if(t.t==='ER'){const m=t.c===1?3:4;const key=t.c+'_'+Math.min(t.n,m);k[key]=(k[key]||0)+1;}});
-  document.querySelectorAll('[id^=k]').forEach(el=>{const v=k[el.id.slice(1)]||0;el.textContent=v?v+' arbre'+(v>1?'s':''):'·';});
+  const k={}; r.trees.forEach(t=>{if(t.t==='ER'){const key=t.c+'_'+Math.min(t.n,3);k[key]=(k[key]||0)+1;}});
+  document.querySelectorAll('[id^=k]').forEach(el=>{const v=k[el.id.slice(1)]||0;el.textContent=v?v+' arbre'+(v>1?'s':''):(el.id.endsWith('_0')?'pas entaillé':'·');});
   document.querySelectorAll('[data-o]').forEach(b=>b.querySelector('span').textContent=c[b.dataset.o]);
   const w=P.mode==='P'?'Cette placette':'Cette zone';
   $('curEnt').innerHTML=`${w} : <b>${c.ER} érables</b> · installées ${c.I} · non installées ${c.N} · surentaillées ${c.S} → <b>potentiel ${c.POT}</b>`;
