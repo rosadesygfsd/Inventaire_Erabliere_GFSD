@@ -192,7 +192,7 @@
 <!-- ===================== RÉSUMÉ ===================== -->
 <section id="t-resume" class="hidden">
   <div id="resumeBox"></div>
-  <div class="note">Potentiel = installées + non installées − surentaillées.<br>Placettes : moyenne par placette × 25,02 (10 000 / π·11,28²). Zone dénombrée : total ÷ superficie. Les placettes vides comptent dans la moyenne.</div>
+  <div class="note">Potentiel = installées + non installées − surentaillées.<br>Total d'une section = valeur / ha × superficie de la section.<br>Placettes : moyenne par placette × 25,02 (10 000 / π·11,28²). Zone dénombrée : total ÷ superficie. Les placettes vides comptent dans la moyenne.</div>
 </section>
 
 <!-- ===================== LISTE ===================== -->
@@ -304,7 +304,7 @@
 
 <script>
 {
-const APP_VERSION='1.0';
+const APP_VERSION='1.1';
 const KEY='gfsd_erabliere_v2';
 const FACT=10000/(Math.PI*11.28*11.28);
 const SECTIONS=['Non assignée','Section 1','Section 2','Section 3','Section 4','Section 5'];
@@ -329,6 +329,10 @@ function save(touch=true){
   try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){canStore=false;$('noStore').classList.remove('hidden');}
 }
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
+
+/* ---------- PPAQ : nombre minimal de placettes (Instructions ing.f., rév. avril 2024, tableau 1), arrondi vers le haut ---------- */
+function ppaqMin(S){if(!(S>0))return null;if(S<=5)return 5;if(S<=10)return Math.ceil(S);return 10+Math.ceil((S-10)/5);}
+function supTot(){let t=0;Object.entries(P.supSec||{}).forEach(([k,v])=>{const x=num(v);if(x>0&&k!=='Zone dénombrée')t+=x;});return t;}
 
 /* ---------- modèle ---------- */
 function rule(t){ // un érable : c = classe (entailles permises), n = entailles installées
@@ -423,7 +427,10 @@ function renderSaisie(){
     :'<div class="sum">—</div>';
   $('nextBtn').classList.toggle('hidden',P.mode!=='P');
   const nP=real().filter(x=>x.mode==='P').length;
-  $('bottomSum').textContent=P.mode==='P'?`${nP} placette${nP>1?'s':''} enregistrée${nP>1?'s':''}`:'Zone : compte continu';
+  const mn=ppaqMin(supTot());
+  $('bottomSum').innerHTML=P.mode!=='P'?'Zone : compte continu'
+    :mn?`<b style="color:${nP>=mn?'var(--green)':'var(--amber)'}">${nP} / ${mn}</b> placettes<br>min. PPAQ`
+    :`${nP} placette${nP>1?'s':''} enregistrée${nP>1?'s':''}`;
 }
 function vib(){try{navigator.vibrate&&navigator.vibrate(25);}catch(e){}}
 document.querySelectorAll('#g1 .tap,#g2 .tap').forEach(b=>b.addEventListener('click',()=>{
@@ -491,23 +498,44 @@ function groups(){
   return g;
 }
 function renderResume(){
+  P.supSec=P.supSec||{};
   const g=groups(), keys=Object.keys(g);
   if(!keys.length){$('resumeBox').innerHTML='<div class="card sum">Aucune donnée.</div>';return;}
-  $('resumeBox').innerHTML=keys.map(k=>{
+  const PT={I:0,N:0,S:0,POT:0,ER:0,AV:0,COMP:0}; const manq=[];
+  const cards=keys.map(k=>{
     const G=g[k], T={ER:0,I:0,N:0,S:0,POT:0,AV:0,COMP:0};
     G.recs.forEach(r=>{const c=counts(r);Object.keys(T).forEach(x=>T[x]+=c[x]);});
-    let mult,info;
-    if(G.mode==='P'){const n=G.recs.length;mult=FACT/n;info=`${n} placette${n>1?'s':''}`;}
-    else{const s=num(P.zSup);mult=s>0?1/s:NaN;info=s>0?`${fmt(s,2)} ha`:'<span style="color:var(--red)">superficie manquante</span>';}
-    const row=(l,v,b)=>`<tr${b?' style="font-weight:700"':''}><td>${l}</td><td>${fmt(v)}</td><td>${fmt(v*mult)}</td></tr>`;
-    return `<div class="card"><h2>${esc(k)} <span class="sum" style="font-weight:400">· ${info}</span></h2>
-      <table><tr><th></th><th>Compté</th><th>/ ha</th></tr>
+    let ha,tot,info,supField='';
+    if(G.mode==='P'){
+      const n=G.recs.length; info=`${n} placette${n>1?'s':''}`;
+      const sup=num(P.supSec[k]);
+      ha=x=>x*FACT/n; tot=sup>0?(x=>ha(x)*sup):null;
+      supField=`<label class="f" style="margin-top:4px">Superficie de la section (ha) <span class="tag opt">Facultatif</span></label>
+        <input data-sup="${esc(k)}" type="number" inputmode="decimal" step="0.01" value="${esc(P.supSec[k]??'')}" placeholder="pour calculer le total d'entailles">`;
+    }else{
+      const s=num(P.zSup); info=s>0?`${fmt(s,2)} ha`:'<span style="color:var(--red)">superficie manquante (onglet Saisie)</span>';
+      ha=x=>s>0?x/s:NaN; tot=x=>x;
+    }
+    if(tot)['I','N','S','POT','ER','AV','COMP'].forEach(x=>PT[x]+=tot(T[x])); else manq.push(k);
+    const row=(l,v,b)=>`<tr${b?' style="font-weight:700"':''}><td>${l}</td><td>${fmt(v)}</td><td>${fmt(ha(v))}</td><td>${tot?fmt(tot(v)):'—'}</td></tr>`;
+    return `<div class="card"><h2>${esc(k)} <span class="sum" style="font-weight:400">· ${info}</span></h2>${supField}<div class="sp"></div>
+      <table><tr><th></th><th>Compté</th><th>/ ha</th><th>Total</th></tr>
       ${row('Entailles installées',T.I)}${row('Entailles non installées',T.N)}${row('Entailles surentaillées',T.S)}
       ${row('Entailles potentielles',T.POT,true)}${row('Érables (tiges)',T.ER)}${row("Tiges d'avenir",T.AV)}${row('Essences compagnes',T.COMP)}
       </table></div>`;
-  }).join('');
+  });
+  const S=supTot(), mn=ppaqMin(S), nP=real().filter(r=>r.mode==='P').length;
+  const ppaq=mn?`<div class="sp"></div><div style="background:${nP>=mn?'var(--green-l)':'var(--amber-l)'};border-radius:8px;padding:10px">
+      <b>Placettes (min. PPAQ) : ${nP} / ${mn}</b> ${nP>=mn?'✔':`— il en manque ${mn-nP}`}<br>
+      <span class="sum">Superficie échantillonnée : ${fmt(S,2)} ha (zone dénombrée exclue). Approximatif : le nombre supplémentaire reste à ton jugement.</span></div>`
+    :`<div class="note">Entre la superficie des sections (plus bas) pour voir les totaux et le minimum de placettes PPAQ.</div>`;
+  const totTbl=`<table><tr><th></th><th>Total projet</th></tr>
+      <tr><td>Entailles installées</td><td>${fmt(PT.I)}</td></tr><tr><td>Entailles non installées</td><td>${fmt(PT.N)}</td></tr>
+      <tr><td>Entailles surentaillées</td><td>${fmt(PT.S)}</td></tr><tr style="font-weight:700"><td>Entailles potentielles</td><td>${fmt(PT.POT)}</td></tr></table>
+      ${manq.length?`<div class="note" style="color:var(--amber)">Sans superficie, donc exclu du total : ${manq.map(esc).join(', ')}.</div>`:''}`;
+  $('resumeBox').innerHTML=`<div class="card"><h2>Total du projet</h2>${totTbl}${ppaq}</div>`+cards.join('');
 }
-
+$('resumeBox').addEventListener('change',e=>{const k=e.target.dataset.sup;if(k==null)return;P.supSec=P.supSec||{};P.supSec[k]=e.target.value;save();renderResume();});
 /* ---------- liste ---------- */
 function renderList(){
   const L=real().filter(r=>r.mode==='P');
@@ -530,8 +558,8 @@ function csv(rows){return '\uFEFF'+rows.map(r=>r.map(v=>{v=v==null?'':String(v);
 const dec=v=>v==null||v===''?'':String(v).replace('.',',');
 const fname=()=>P.nom.replace(/[^\p{L}\p{N} _-]/gu,'').trim().replace(/\s+/g,'_')||'projet';
 function csvP(){
-  const rows=[['Projet','Mode','Section','Placette','Tiges_23-39','Tiges_39+','Inst_23-39','Inst_39+','NonInst_23-39','NonInst_39+','Surent_23-39','Surent_39+','Ent_installees','Ent_non_installees','Ent_surentaillees','Ent_potentielles','Tiges_avenir','Ess_compagnes','Superficie_zone_ha']];
-  real().forEach(r=>{const c=counts(r);rows.push([P.nom,r.mode==='P'?'Placette':'Zone dénombrée',r.mode==='Z'?'Zone dénombrée':r.sec,r.mode==='P'?r.no:'',c.T1,c.T2,c.I1,c.I2,c.N1,c.N2,c.S1,c.S2,c.I,c.N,c.S,c.POT,c.AV,c.COMP,r.mode==='Z'?dec(P.zSup):'']);});
+  const rows=[['Projet','Mode','Section','Placette','Tiges_23-39','Tiges_39+','Inst_23-39','Inst_39+','NonInst_23-39','NonInst_39+','Surent_23-39','Surent_39+','Ent_installees','Ent_non_installees','Ent_surentaillees','Ent_potentielles','Tiges_avenir','Ess_compagnes','Superficie_zone_ha','Superficie_section_ha']];
+  real().forEach(r=>{const c=counts(r);rows.push([P.nom,r.mode==='P'?'Placette':'Zone dénombrée',r.mode==='Z'?'Zone dénombrée':r.sec,r.mode==='P'?r.no:'',c.T1,c.T2,c.I1,c.I2,c.N1,c.N2,c.S1,c.S2,c.I,c.N,c.S,c.POT,c.AV,c.COMP,r.mode==='Z'?dec(P.zSup):'',r.mode==='P'?dec((P.supSec||{})[r.sec||'Non assignée']??''):'']);});
   return new File([csv(rows)],`Placettes_${fname()}_${today()}.csv`,{type:'text/csv'});
 }
 function csvA(){
